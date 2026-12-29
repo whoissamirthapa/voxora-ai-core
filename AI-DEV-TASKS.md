@@ -56,28 +56,28 @@
 
 ## `AI-1` — FastAPI Core Kernel, Internal Auth & Fail-Closed DB `[BRANCH: feat_ai-core-rls]`
 
-- [ ] **`AI-1.1`** Core Config, Logging & Health Endpoints
-  - [ ] **`AI-1.1.1`** Typed `Settings` loader using `pydantic-settings` with strict per-env validation
-  - [ ] **`AI-1.1.2`** Structured JSON logger with automatic redaction (keys, bearer tokens, `prompt`, `transcript`, `authorization`)
-  - [ ] **`AI-1.1.3`** `X-Correlation-ID` middleware (reads incoming header or generates UUID, echoes in response & logs)
-  - [ ] **`AI-1.1.4`** Standard error envelope handler (consistent `code`, `message`, `correlation_id`, never leaks stack traces)
-  - [ ] **`AI-1.1.5`** `/health/live` and `/health/ready` (checks `AI / Vector DB` + Redis connectivity)
+- [x] **`AI-1.1`** Core Config, Logging & Health Endpoints
+  - [x] **`AI-1.1.1`** Typed `Settings` loader using `pydantic-settings` with strict per-env validation
+  - [x] **`AI-1.1.2`** Structured JSON logger with automatic redaction (keys, bearer tokens, `prompt`, `transcript`, `authorization`)
+  - [x] **`AI-1.1.3`** `X-Correlation-ID` middleware (sanitizes incoming header or generates UUID, echoes in response & logs)
+  - [x] **`AI-1.1.4`** Standard error envelope handler (consistent `code`, `message`, `correlation_id`, never leaks stack traces)
+  - [x] **`AI-1.1.5`** `/health/live` and `/health/ready` (checks `AI / Vector DB` + Redis connectivity)
 
-- [ ] **`AI-1.2`** Signed Internal Service-to-Service Auth (`app-api` → `ai-service`)
-  - [ ] **`AI-1.2.1`** JWT / signed token verifier (`RS256` / key rotation support; `iss=app-api`, `aud=ai-service`, clock skew check, strict TTL)
-  - [ ] **`AI-1.2.2`** FastAPI dependency `get_verified_tenant_context()` extracting verified `organization_id`, `actor_id`, `call_id`, `agent_version_id`, `allowed_source_ids`, `scopes`
-  - [ ] **`AI-1.2.3`** Reject requests with missing/expired/invalid tokens (`401`) or missing required scope (`403`)
-  - [ ] **`AI-1.2.4`** Reject any raw `organization_id` mismatch between body/query and signed token (`403` + security log)
-  - [ ] **`AI-1.2.5`** Outbound signed client (`app_api_client.py`) for calling `app-api` internal tool-execution endpoints
+- [x] **`AI-1.2`** Signed Internal Service-to-Service Auth (`app-api` → `ai-service`)
+  - [x] **`AI-1.2.1`** JWT / signed token verifier (`RS256`/`ES256`/`HS256` local only; `iss=app-api`, `aud=ai-service`, clock skew check, strict TTL)
+  - [x] **`AI-1.2.2`** FastAPI dependency `get_verified_tenant_context()` extracting verified `organization_id`, `actor_id`, `call_id`, `agent_version_id`, `allowed_source_ids`, `scopes`
+  - [x] **`AI-1.2.3`** Reject requests with missing/expired/invalid tokens (`401`) or missing required scope (`403`)
+  - [x] **`AI-1.2.4`** Reject any raw `organization_id` mismatch between body/query and signed token (`403` + security log)
+  - [x] **`AI-1.2.5`** Outbound signed client (`app_api_client.py`) for calling `app-api` internal tool-execution endpoints
 
-- [ ] **`AI-1.3`** `AI / Vector DB` Base Migrations & RLS Harness
-  - [ ] **`AI-1.3.1`** Enable `pgvector` and `pgcrypto` extensions via Alembic migration `0001`
-  - [ ] **`AI-1.3.2`** Create reusable SQL helper for `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` with `organization_id = current_setting('app.tenant_id', true)::uuid`
-  - [ ] **`AI-1.3.3`** Create `tenant_scoped_session(org_id)` async context manager executing `SET LOCAL app.tenant_id = :org_id` inside transaction
-  - [ ] **`AI-1.3.4`** Security tests:
-    - [ ] **`AI-1.3.4.1`** Querying without `app.tenant_id` returns **0 rows**
-    - [ ] **`AI-1.3.4.2`** Writing without `app.tenant_id` fails with RLS violation
-    - [ ] **`AI-1.3.4.3`** `ai_app_user` cannot bypass RLS or run `ALTER TABLE` / `DROP`
+- [~] **`AI-1.3`** `AI / Vector DB` Base Migrations & RLS Harness
+  - [x] **`AI-1.3.1`** Enable `pgvector` and `pgcrypto` extensions via Alembic migration `0001_extensions_and_rls` *(not run against live DB yet)*
+  - [x] **`AI-1.3.2`** Create reusable SQL helper for `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` with `NULLIF(current_setting('app.tenant_id', true), '')::uuid`
+  - [x] **`AI-1.3.3`** Create `tenant_scoped_session(session_factory, org_id)` async context manager executing transaction-local `set_config('app.tenant_id', :org_id, true)`
+  - [~] **`AI-1.3.4`** Security tests *(unit/SQL/mock tests pass; live Postgres RLS execution pending container boot)*:
+    - [ ] **`AI-1.3.4.1`** Live DB: querying without `app.tenant_id` returns **0 rows**
+    - [ ] **`AI-1.3.4.2`** Live DB: writing without `app.tenant_id` fails with RLS violation
+    - [ ] **`AI-1.3.4.3`** Live DB: `ai_app_user` cannot bypass RLS or run `ALTER TABLE` / `DROP`
 
 ---
 
