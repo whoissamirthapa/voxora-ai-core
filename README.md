@@ -7,15 +7,22 @@ Independent **Python + FastAPI** microservice (Repo 3 of 3 in our polyrepo archi
 - **Owns Database:** Separate **`AI / Vector DB`** (PostgreSQL + `pgvector` + fail-closed `FORCE ROW LEVEL SECURITY` with `NOBYPASSRLS` runtime role) — **chunks, embeddings, ingestion jobs, and optional AI eval runs only**.
 - **Does NOT own:** Tenants, users, passwords, RBAC, agent configs/versions, billing, calls records, or business tool side effects (those live in `voxora-backend`, NestJS + Express.js).
 
-## Isolated Environment Setup
+## Isolated Environment Setup (`uv`)
 
-Keep this service in its **own Python virtual environment** and **separate `.env` files** per environment (`local`, `test`, `staging`, `production`):
+Keep this service in its **own `uv`-managed virtual environment** and **separate `.env` files** per environment (`local`, `test`, `staging`, `production`):
 
 ```powershell
 # From inside voxora-ai-core/
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+uv sync --group dev
 Copy-Item .env.example .env.local
+
+# Quality checks
+uv run ruff check src tests
+uv run mypy src/voxora_ai
+uv run pytest tests/unit --cov=voxora_ai
+
+# Run local API server
+uv run uvicorn voxora_ai.main:create_app --factory --reload --port 8001
 ```
 
 | Environment | Env File / Source | Providers | Malware Scanner | DB Role |

@@ -1,0 +1,71 @@
+# Isolated local infrastructure for voxora-ai-core (AI / Vector DB only).
+# Usage:
+#   docker compose -f docker-compose.ai.yml up -d
+# Optional malware scanner:
+#   docker compose -f docker-compose.ai.yml --profile security up -d
+#
+# Local defaults below are placeholders for isolated development ONLY.
+# Set real passwords via a gitignored `.env.docker` file or shell env vars.
+
+services:
+  ai_vector_db:
+    image: pgvector/pgvector:pg16
+    container_name: voxora-ai-vector-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${AI_POSTGRES_DB:-ai_vector_db}
+      POSTGRES_USER: ${AI_POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${AI_POSTGRES_SUPERUSER_PASSWORD:-local_dev_only_change_me}
+      AI_MIGRATOR_PASSWORD: ${AI_MIGRATOR_PASSWORD:-local_migrator_change_me}
+      AI_APP_USER_PASSWORD: ${AI_APP_USER_PASSWORD:-local_app_change_me}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ai_vector_db_data:/var/lib/postgresql/data
+      - ./docker/init-ai-db.sh:/docker-entrypoint-initdb.d/01-init-ai-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AI_POSTGRES_SUPERUSER:-postgres} -d ${AI_POSTGRES_DB:-ai_vector_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai_redis:
+    image: redis:7-alpine
+    container_name: voxora-ai-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - ai_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai_minio:
+    image: minio/minio:latest
+    container_name: voxora-ai-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-localminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local_minio_change_me}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - ai_minio_data:/data
+
+  clamav:
+    image: clamav/clamav:stable
+    container_name: voxora-ai-clamav
+    profiles: ["security"]
+    restart: unless-stopped
+    ports:
+      - "3310:3310"
+
+volumes:
+  ai_vector_db_data:
+  ai_redis_data:
+  ai_minio_data:
