@@ -1,0 +1,36 @@
+name: voxora-ai-core CI
+
+on:
+  pull_request:
+    branches: [develop, master]
+  push:
+    branches: [develop]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (locked)
+        run: uv sync --frozen --group dev
+
+      - name: Ruff lint
+        run: uv run ruff check src tests
+
+      - name: Ruff format check
+        run: uv run ruff format --check src tests
+
+      - name: Mypy typecheck
+        run: uv run mypy src/voxora_ai
+
+      - name: Unit tests
+        env:
+          APP_ENV: test
+          AI_DATABASE_URL: postgresql+asyncpg://ai_app_user:test@localhost:5433/ai_vector_db
+          REDIS_URL: redis://localhost:6380/1
+        run: uv run pytest tests/unit --cov=voxora_ai
